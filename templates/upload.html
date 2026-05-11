@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="pt-br">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OpenViewRead - Upload</title>
+  </head>
+  <body>
+    <h1>OpenViewRead</h1>
+    <p>Envie uma foto da pagina para transcrever o texto.</p>
+    <form action="/upload" method="post" enctype="multipart/form-data">
+      <input type="file" name="image" accept="image/*" required />
+      <button type="submit">Transcrever</button>
+    </form>
+  </body>
+</html>
