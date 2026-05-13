@@ -1,13 +1,483 @@
 <!doctype html>
 <html lang="pt-br">
-  <head>
+<head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>OpenViewRead - Resultado</title>
-  </head>
-  <body>
-    <h1>Resultado OCR</h1>
-    <pre>{{ text }}</pre>
-    <p><a href="/">Enviar outra imagem</a></p>
-  </body>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #ffffff;
+            --bg-secondary: #f8f9fa;
+            --text-primary: #1a1a1a;
+            --text-secondary: #666666;
+            --border-color: #e0e0e0;
+            --accent-color: #4f46e5;
+            --accent-hover: #4338ca;
+            --success-color: #10b981;
+        }
+
+        [data-theme="dark"] {
+            --bg-primary: #1a1a1a;
+            --bg-secondary: #2d2d2d;
+            --text-primary: #ffffff;
+            --text-secondary: #b0b0b0;
+            --border-color: #404040;
+            --accent-color: #6366f1;
+            --accent-hover: #818cf8;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            transition: background-color 0.3s ease, color 0.3s ease;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .logo {
+            font-size: 28px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* Toggle Switch */
+        .theme-toggle {
+            position: relative;
+            width: 60px;
+            height: 30px;
+            background: var(--bg-secondary);
+            border: 2px solid var(--border-color);
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            padding: 2px;
+            display: flex;
+            align-items: center;
+        }
+
+        .theme-toggle:hover {
+            border-color: var(--accent-color);
+            box-shadow: 0 0 10px rgba(79, 70, 229, 0.2);
+        }
+
+        .theme-toggle-circle {
+            width: 24px;
+            height: 24px;
+            background: var(--accent-color);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            color: white;
+        }
+
+        [data-theme="dark"] .theme-toggle-circle {
+            margin-left: auto;
+        }
+
+        .result-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .info-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 16px;
+            text-align: center;
+        }
+
+        .info-label {
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+            letter-spacing: 0.5px;
+        }
+
+        .info-value {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--accent-color);
+        }
+
+        .text-container {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .extracted-text {
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.8;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            color: var(--text-primary);
+        }
+
+        .action-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        button,
+        a.button {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            flex: 1;
+            justify-content: center;
+        }
+
+        button:hover,
+        a.button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(79, 70, 229, 0.3);
+        }
+
+        button:active,
+        a.button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        button.secondary,
+        a.button.secondary {
+            background: var(--bg-secondary);
+            color: var(--accent-color);
+            border: 2px solid var(--accent-color);
+        }
+
+        button.secondary:hover,
+        a.button.secondary:hover {
+            background: rgba(79, 70, 229, 0.1);
+        }
+
+        .copy-button {
+            position: relative;
+        }
+
+        .copy-feedback {
+            position: absolute;
+            top: -30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--success-color);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .copy-feedback.show {
+            opacity: 1;
+        }
+
+        .error-message {
+            background: rgba(239, 68, 68, 0.1);
+            border-left: 4px solid #ef4444;
+            padding: 16px;
+            border-radius: 6px;
+            color: var(--text-primary);
+            margin-bottom: 20px;
+        }
+
+        .success-message {
+            background: rgba(16, 185, 129, 0.1);
+            border-left: 4px solid #10b981;
+            padding: 16px;
+            border-radius: 6px;
+            color: var(--text-primary);
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px 16px;
+            }
+
+            .logo {
+                font-size: 22px;
+            }
+
+            .result-info {
+                grid-template-columns: 1fr;
+            }
+
+            .action-buttons {
+                flex-direction: column;
+            }
+
+            button,
+            a.button {
+                flex: none;
+                width: 100%;
+            }
+
+            .text-container {
+                max-height: 300px;
+            }
+
+            .extracted-text {
+                font-size: 13px;
+            }
+        }
+
+        /* Scrollbar customizado */
+        .text-container::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .text-container::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .text-container::-webkit-scrollbar-thumb {
+            background: var(--accent-color);
+            border-radius: 4px;
+        }
+
+        .text-container::-webkit-scrollbar-thumb:hover {
+            background: var(--accent-hover);
+        }
+    </style>
+</head>
+<body data-theme="light">
+    <div class="container">
+        <div class="header">
+            <div class="logo">📖 OpenViewRead</div>
+            <button class="theme-toggle" id="themeToggle" aria-label="Alternar tema">
+                <div class="theme-toggle-circle">🌙</div>
+            </button>
+        </div>
+
+        {% if text %}
+            <div class="success-message">
+                ✨ Texto extraído com sucesso!
+            </div>
+
+            <div class="result-info">
+                {% if pipeline_used %}
+                    <div class="info-card">
+                        <div class="info-label">Pipeline Usado</div>
+                        <div class="info-value">{{ pipeline_used }}</div>
+                    </div>
+                {% endif %}
+                <div class="info-card">
+                    <div class="info-label">Caracteres</div>
+                    <div class="info-value" id="charCount">{{ text | length }}</div>
+                </div>
+                <div class="info-card">
+                    <div class="info-label">Palavras</div>
+                    <div class="info-value" id="wordCount">0</div>
+                </div>
+                <div class="info-card">
+                    <div class="info-label">Linhas</div>
+                    <div class="info-value" id="lineCount">0</div>
+                </div>
+            </div>
+
+            <div class="text-container">
+                <pre class="extracted-text" id="extractedText">{{ text }}</pre>
+            </div>
+
+            <div class="action-buttons">
+                <button type="button" class="copy-button" onclick="copyToClipboard()">
+                    📋 Copiar Texto
+                    <span class="copy-feedback" id="copyFeedback">Copiado!</span>
+                </button>
+                <button type="button" class="download-button" onclick="generateAndDownloadTxt()">
+                    ⬇️ Gerar e Baixar .txt
+                </button>
+                <a href="/" class="button secondary">
+                    ↩️ Nova Transcrição
+                </a>
+            </div>
+        {% else %}
+            <div class="error-message">
+                ❌ Erro ao processar imagem: {{ text }}
+                <br><br>
+                <a href="/" style="color: inherit; text-decoration: underline;">← Voltar e tentar novamente</a>
+            </div>
+        {% endif %}
+    </div>
+
+    <script>
+        // Tema claro/escuro
+        const themeToggle = document.getElementById('themeToggle');
+        const html = document.documentElement;
+        
+        // Carregar tema salvo
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        html.setAttribute('data-theme', savedTheme);
+        updateThemeIcon(savedTheme);
+
+        themeToggle.addEventListener('click', () => {
+            const currentTheme = html.getAttribute('data-theme');
+            const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+            html.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeIcon(newTheme);
+        });
+
+        function updateThemeIcon(theme) {
+            const circle = themeToggle.querySelector('.theme-toggle-circle');
+            circle.textContent = theme === 'light' ? '🌙' : '☀️';
+        }
+
+        // Calcular estatísticas de texto
+        function updateStats() {
+            const textElement = document.getElementById('extractedText');
+            if (!textElement) return;
+
+            const text = textElement.textContent;
+            const lines = text.split('\n').filter(line => line.trim().length > 0).length;
+            const words = text.match(/\b\w+\b/g)?.length || 0;
+
+            document.getElementById('lineCount').textContent = lines;
+            document.getElementById('wordCount').textContent = words;
+        }
+
+        // Copiar para clipboard
+        function copyToClipboard() {
+            const textElement = document.getElementById('extractedText');
+            const text = textElement.textContent;
+
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(text).then(() => {
+                    showCopyFeedback();
+                }).catch(() => {
+                    fallbackCopy(text);
+                });
+            } else {
+                fallbackCopy(text);
+            }
+        }
+
+        function fallbackCopy(text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            showCopyFeedback();
+        }
+
+        function showCopyFeedback() {
+            const feedback = document.getElementById('copyFeedback');
+            feedback.classList.add('show');
+            setTimeout(() => {
+                feedback.classList.remove('show');
+            }, 2000);
+        }
+
+        // Gerar e baixar .txt sob demanda
+        async function generateAndDownloadTxt() {
+            const button = document.querySelector('.download-button');
+            const textElement = document.getElementById('extractedText');
+            const text = textElement.textContent;
+
+            button.disabled = true;
+            button.textContent = '⏳ Gerando...';
+
+            try {
+                const response = await fetch('/generate-txt', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ text: text })
+                });
+
+                if (!response.ok) {
+                    throw new Error('Erro ao gerar arquivo');
+                }
+
+                const data = await response.json();
+                const filename = data.filename;
+
+                // Criar link de download
+                const downloadLink = document.createElement('a');
+                downloadLink.href = `/download/${filename}`;
+                downloadLink.download = filename;
+                document.body.appendChild(downloadLink);
+                downloadLink.click();
+                document.body.removeChild(downloadLink);
+
+                button.textContent = '✅ Baixado!';
+                setTimeout(() => {
+                    button.textContent = '⬇️ Gerar e Baixar .txt';
+                    button.disabled = false;
+                }, 2000);
+            } catch (error) {
+                console.error('Erro:', error);
+                button.textContent = '❌ Erro ao gerar';
+                setTimeout(() => {
+                    button.textContent = '⬇️ Gerar e Baixar .txt';
+                    button.disabled = false;
+                }, 2000);
+            }
+        }
+
+        // Inicializar
+        updateStats();
+    </script>
+</body>
 </html>
