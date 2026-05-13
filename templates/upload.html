@@ -1,16 +1,378 @@
 <!doctype html>
 <html lang="pt-br">
-  <head>
+<head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>OpenViewRead - Upload</title>
-  </head>
-  <body>
-    <h1>OpenViewRead</h1>
-    <p>Envie uma foto da pagina para transcrever o texto.</p>
-    <form action="/upload" method="post" enctype="multipart/form-data">
-      <input type="file" name="image" accept="image/*" required />
-      <button type="submit">Transcrever</button>
-    </form>
-  </body>
+    <title>OpenViewRead - OCR de Livros</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #ffffff;
+            --bg-secondary: #f8f9fa;
+            --text-primary: #1a1a1a;
+            --text-secondary: #666666;
+            --border-color: #e0e0e0;
+            --accent-color: #4f46e5;
+            --accent-hover: #4338ca;
+            --success-color: #10b981;
+        }
+
+        [data-theme="dark"] {
+            --bg-primary: #1a1a1a;
+            --bg-secondary: #2d2d2d;
+            --text-primary: #ffffff;
+            --text-secondary: #b0b0b0;
+            --border-color: #404040;
+            --accent-color: #6366f1;
+            --accent-hover: #818cf8;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            transition: background-color 0.3s ease, color 0.3s ease;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 40px;
+        }
+
+        .logo {
+            font-size: 28px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* Toggle Switch */
+        .theme-toggle {
+            position: relative;
+            width: 60px;
+            height: 30px;
+            background: var(--bg-secondary);
+            border: 2px solid var(--border-color);
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            padding: 2px;
+            display: flex;
+            align-items: center;
+        }
+
+        .theme-toggle:hover {
+            border-color: var(--accent-color);
+            box-shadow: 0 0 10px rgba(79, 70, 229, 0.2);
+        }
+
+        .theme-toggle-circle {
+            width: 24px;
+            height: 24px;
+            background: var(--accent-color);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            color: white;
+        }
+
+        [data-theme="dark"] .theme-toggle-circle {
+            margin-left: auto;
+        }
+
+        .description {
+            color: var(--text-secondary);
+            margin-bottom: 30px;
+            font-size: 16px;
+            line-height: 1.6;
+        }
+
+        .card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 24px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .file-input-wrapper {
+            position: relative;
+            display: inline-block;
+            width: 100%;
+        }
+
+        .file-input-label {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            padding: 20px;
+            border: 2px dashed var(--accent-color);
+            border-radius: 8px;
+            background: rgba(79, 70, 229, 0.05);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            color: var(--accent-color);
+        }
+
+        .file-input-label:hover {
+            background: rgba(79, 70, 229, 0.1);
+            border-color: var(--accent-hover);
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .file-name {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-top: 8px;
+        }
+
+        select {
+            width: 100%;
+            padding: 12px 14px;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: border-color 0.3s ease;
+        }
+
+        select:hover,
+        select:focus {
+            border-color: var(--accent-color);
+            outline: none;
+        }
+
+        select option {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+        }
+
+        .button-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 30px;
+        }
+
+        button {
+            flex: 1;
+            padding: 14px 24px;
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(79, 70, 229, 0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .info-box {
+            background: rgba(79, 70, 229, 0.1);
+            border-left: 4px solid var(--accent-color);
+            padding: 16px;
+            border-radius: 6px;
+            margin-top: 20px;
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 20px 16px;
+            }
+
+            .logo {
+                font-size: 22px;
+            }
+
+            .card {
+                padding: 20px;
+            }
+
+            .file-input-label {
+                padding: 16px;
+            }
+        }
+    </style>
+</head>
+<body data-theme="light">
+    <div class="container">
+        <div class="header">
+            <div class="logo">📖 OpenViewRead</div>
+            <button class="theme-toggle" id="themeToggle" aria-label="Alternar tema">
+                <div class="theme-toggle-circle">🌙</div>
+            </button>
+        </div>
+
+        <p class="description">
+            Extraia texto de fotos de livros com precisão usando OCR inteligente.
+        </p>
+
+        <form action="/upload" method="post" enctype="multipart/form-data" id="uploadForm">
+            <div class="card">
+                <div class="form-group">
+                    <label for="image">📸 Selecione as Imagens</label>
+                    <div class="file-input-wrapper">
+                        <label for="image" class="file-input-label">
+                            <span>Clique ou arraste imagens aqui</span>
+                        </label>
+                        <input 
+                            type="file" 
+                            id="image" 
+                            name="image" 
+                            accept="image/*" 
+                            multiple 
+                            required
+                            onchange="updateFileName(this)"
+                        />
+                        <div class="file-name" id="fileName"></div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="psm">🎯 Modo de Leitura (PSM)</label>
+                    <select id="psm" name="psm">
+                        <option value="4" selected>4 - Bloco de texto (padrão)</option>
+                        <option value="6">6 - Bloco uniforme</option>
+                        <option value="11">11 - Texto esparso</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="pipeline">⚙️ Pipeline de Processamento</label>
+                    <select id="pipeline" name="pipeline">
+                        <option value="standard" selected>Standard (recomendado)</option>
+                        <option value="strong">Strong (mais agressivo)</option>
+                        <option value="otsu">Otsu (binarização)</option>
+                    </select>
+                </div>
+
+                <div class="info-box">
+                    💡 <strong>Dica:</strong> Use o pipeline "Standard" para a maioria dos casos. Escolha "Strong" se o texto for muito claro e "Otsu" para imagens com muito contraste.
+                </div>
+            </div>
+
+            <div class="button-group">
+                <button type="submit">✨ Transcrever</button>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        // Tema claro/escuro
+        const themeToggle = document.getElementById('themeToggle');
+        const html = document.documentElement;
+        
+        // Carregar tema salvo
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        html.setAttribute('data-theme', savedTheme);
+        updateThemeIcon(savedTheme);
+
+        themeToggle.addEventListener('click', () => {
+            const currentTheme = html.getAttribute('data-theme');
+            const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+            html.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeIcon(newTheme);
+        });
+
+        function updateThemeIcon(theme) {
+            const circle = themeToggle.querySelector('.theme-toggle-circle');
+            circle.textContent = theme === 'light' ? '🌙' : '☀️';
+        }
+
+        // Atualizar nome do arquivo
+        function updateFileName(input) {
+            const fileNameDiv = document.getElementById('fileName');
+            if (input.files && input.files.length > 0) {
+                const fileCount = input.files.length;
+                fileNameDiv.textContent = `${fileCount} arquivo${fileCount > 1 ? 's' : ''} selecionado${fileCount > 1 ? 's' : ''}`;
+            }
+        }
+
+        // Drag and drop
+        const imageInput = document.getElementById('image');
+        const fileLabel = document.querySelector('.file-input-label');
+
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            fileLabel.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            fileLabel.addEventListener(eventName, () => {
+                fileLabel.style.borderColor = 'var(--accent-hover)';
+                fileLabel.style.background = 'rgba(79, 70, 229, 0.15)';
+            });
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            fileLabel.addEventListener(eventName, () => {
+                fileLabel.style.borderColor = 'var(--accent-color)';
+                fileLabel.style.background = 'rgba(79, 70, 229, 0.05)';
+            });
+        });
+
+        fileLabel.addEventListener('drop', (e) => {
+            imageInput.files = e.dataTransfer.files;
+            updateFileName(imageInput);
+        });
+    </script>
+</body>
 </html>
